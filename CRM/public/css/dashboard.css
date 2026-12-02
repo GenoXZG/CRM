@@ -306,14 +306,13 @@ h1, h2, h3, h4, h5 {
   background: #fff; border: 1px solid #e7eaf2; border-radius: 22px; padding: 28px;
   box-shadow: 0 12px 32px rgba(46, 58, 89, .07);
 }
-.setup-assistant-header, .setup-progress-summary, .setup-assistant-footer, .setup-reopen-card {
+.setup-assistant-header, .setup-progress-summary, .setup-assistant-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 18px;
 }
 .setup-assistant-header { align-items: flex-start; margin-bottom: 22px; }
 .setup-eyebrow { display: block; color: #6753d7; font-size: .72rem; font-weight: 800; letter-spacing: 1.2px; margin-bottom: 8px; }
 .setup-assistant-header h2 { color: #26324b; font-size: 1.45rem; font-weight: 750; margin-bottom: 7px; }
 .setup-assistant-header p, .setup-step-main > p { color: #7d879c; font-size: .9rem; line-height: 1.55; margin: 0; }
-.setup-close { color: #778198; border: 1px solid #e7eaf2; border-radius: 10px; width: 36px; height: 36px; }
 .setup-progress-summary { display: block; margin-bottom: 18px; }
 .setup-muted { color: #8791a5; font-size: .8rem; }
 .setup-progress-label { display: flex; align-items: baseline; gap: 12px; margin: 2px 0 10px; }
@@ -349,9 +348,9 @@ h1, h2, h3, h4, h5 {
 .setup-catalog-row .setup-step-actions { margin: 0; }
 .setup-catalog-footer { margin-top: 9px; }
 .setup-assistant-footer { margin-top: 20px; padding: 17px; background: #f6f5ff; border: 1px solid #e8e3ff; border-radius: 14px; }
-.setup-assistant-footer > div, .setup-reopen-card > div { display: flex; flex-direction: column; gap: 4px; }
-.setup-assistant-footer strong, .setup-reopen-card strong { color: #342b75; font-size: .9rem; }
-.setup-assistant-footer span, .setup-reopen-card span { color: #7d879c; font-size: .8rem; }
+.setup-assistant-footer > div { display: flex; flex-direction: column; gap: 4px; }
+.setup-assistant-footer strong { color: #342b75; font-size: .9rem; }
+.setup-assistant-footer span { color: #7d879c; font-size: .8rem; }
 .setup-assistant-footer > .setup-footer-actions { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .setup-btn-skip-all { flex-shrink: 0; color: #4c3ab8; background: #fff; border: 1px solid #dcd5ff; }
 .setup-btn-skip-all:hover { color: #3b2a9f; background: #eeebff; }
@@ -359,7 +358,6 @@ h1, h2, h3, h4, h5 {
 .setup-completed-banner > i { font-size: 1.5rem; }
 .setup-completed-banner div { display: flex; flex-direction: column; gap: 3px; }
 .setup-completed-banner span { font-size: .82rem; }
-.setup-reopen-card { padding: 17px 20px; border: 1px solid #e7eaf2; border-radius: 15px; background: #fff; }
 @media (max-width: 768px) {
   .setup-assistant { padding: 18px; border-radius: 17px; }
   .setup-assistant-header h2 { font-size: 1.2rem; }
@@ -367,6 +365,6 @@ h1, h2, h3, h4, h5 {
   .setup-step-icon { flex-basis: 38px; width: 38px; height: 38px; }
   .setup-catalog-row { align-items: flex-start; flex-direction: column; }
   .setup-catalog-row .setup-step-actions { width: 100%; }
-  .setup-assistant-footer, .setup-reopen-card { align-items: stretch; flex-direction: column; }
+  .setup-assistant-footer { align-items: stretch; flex-direction: column; }
   .setup-btn-skip-all { width: 100%; }
 }

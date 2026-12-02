@@ -109,6 +109,33 @@ function mail(expectedSubject) {
     const crossPost = observations.findLast(entry => entry.url === '/logout' && entry.method === 'POST');
     assert.doesNotMatch(crossPost.cookie, /crm_session=|crm_csrf=/);
 
+    await page.goto(base + '/tickets', { waitUntil: 'domcontentloaded' });
+    const detailLink = page.locator('a[href^="/detalle_ticket/2?"]').first();
+    await detailLink.click();
+    const detailDialog = page.getByRole('dialog', { name: 'Ticket #2' });
+    const detailFrame = detailDialog.frameLocator('iframe');
+    await detailFrame.getByRole('heading', { name: 'Detalle del Servicio' }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/tickets');
+    const heading = detailFrame.locator('.ticket-detail-heading');
+    assert.match(await heading.innerText(), /Ticket #2/);
+    assert.equal(await heading.locator('button, a, form').count(), 0);
+    await detailDialog.getByRole('button', { name: 'Cerrar detalle' }).click();
+    await detailDialog.waitFor({ state: 'detached' });
+    assert.equal(await detailLink.evaluate(link => link === document.activeElement), true);
+
+    await detailLink.click();
+    await detailFrame.locator('#ticket-assignment-fields:not([disabled])').waitFor({ state: 'attached' });
+    await detailFrame.locator('[data-bs-target="#modalComentarios"]').click();
+    const dialogComments = detailFrame.locator('#modalComentarios');
+    await dialogComments.locator('textarea').fill('Comentario editado dentro del diálogo');
+    await dialogComments.getByRole('button', { name: 'Guardar Cambios' }).click();
+    await detailFrame.getByText('Comentario editado dentro del diálogo', { exact: true }).first().waitFor();
+    await Promise.all([
+      page.waitForEvent('framenavigated', { predicate: frame => frame === page.mainFrame() }),
+      detailDialog.getByRole('button', { name: 'Cerrar detalle' }).click(),
+    ]);
+    assert.equal(new URL(page.url()).pathname, '/tickets');
+
     await page.goto(base + '/detalle_ticket/2', { waitUntil: 'domcontentloaded' });
     assert.equal(await page.evaluate(() => typeof window.bootstrap), 'object');
     await page.waitForFunction(() => typeof window.Swal === 'function');

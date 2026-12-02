@@ -4,7 +4,7 @@
 
   const STORAGE = {
     skipped: 'crmSetupSkippedStepsV1',
-    dismissed: 'crmSetupAssistantDismissedV1',
+    dismissed: `crmSetupAssistantDismissedV1:${assistant.dataset.setupUser}`,
     ticketCreated: 'crmSetupTicketCreatedV1',
     ticketDeferred: 'crmSetupTicketDeferredV1',
     baseline: 'crmSetupBaselineV1',
@@ -32,7 +32,7 @@
   const hasTicketCreated = () => safeRead(STORAGE.ticketCreated, '0') === '1';
   const established = [...assistant.querySelectorAll('[data-setup-count]')].some(item => Number(item.dataset.setupCount) > 0);
   const setupRequested = new URLSearchParams(location.search).has('setupReturn') || new URLSearchParams(location.search).has('setupTicketCreated');
-  const isDismissed = () => !setupRequested && safeRead(STORAGE.dismissed, established ? '1' : '0') === '1';
+  const isDismissed = () => safeRead(STORAGE.dismissed, established && !setupRequested ? '1' : '0') === '1';
   const ticketCreatedParam = new URLSearchParams(window.location.search).get('setupTicketCreated');
   if (ticketCreatedParam === '1') {
     try { localStorage.setItem(STORAGE.ticketCreated, '1'); localStorage.removeItem(STORAGE.ticketDeferred); } catch {}
@@ -45,9 +45,12 @@
     window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
   }
 
-  const reopenCard = document.getElementById('crmSetupReopen');
+  const hiddenNotice = document.getElementById('setupHiddenNotice');
+  const undoHideButton = document.getElementById('setupUndoHide');
   const closeButton = document.getElementById('setupClose');
   const reopenButton = document.getElementById('setupReopen');
+  const toggleButton = document.getElementById('setupToggle');
+  const content = document.getElementById('setupContent');
   const skipAllButton = document.getElementById('setupSkipAll');
   const progressText = document.getElementById('setupProgressText');
   const progressCaption = document.getElementById('setupProgressCaption');
@@ -130,13 +133,32 @@
     window.location.href = '/tickets/nuevo?setup=ticket';
   });
 
-  function showAssistant(show) {
+  function renderVisibility(show) {
     assistant.classList.toggle('d-none', !show);
-    if (reopenCard) reopenCard.classList.toggle('d-none', show);
-    try { localStorage.setItem(STORAGE.dismissed, show ? '0' : '1'); } catch {}
+    reopenButton.classList.toggle('d-none', show);
   }
-  if (closeButton) closeButton.addEventListener('click', () => showAssistant(false));
-  if (reopenButton) reopenButton.addEventListener('click', () => showAssistant(true));
+
+  function setVisibility(show) {
+    renderVisibility(show);
+    hiddenNotice.classList.toggle('d-none', show);
+    try { localStorage.setItem(STORAGE.dismissed, show ? '0' : '1'); } catch {}
+    if (show) toggleButton.focus();
+    else undoHideButton.focus();
+  }
+
+  function setExpanded(expanded) {
+    content.classList.toggle('d-none', !expanded);
+    toggleButton.setAttribute('aria-expanded', String(expanded));
+    toggleButton.textContent = expanded ? 'Contraer' : 'Expandir';
+  }
+
+  closeButton.addEventListener('click', () => setVisibility(false));
+  undoHideButton.addEventListener('click', () => setVisibility(true));
+  reopenButton.addEventListener('click', () => {
+    setExpanded(true);
+    setVisibility(true);
+  });
+  toggleButton.addEventListener('click', () => setExpanded(content.classList.contains('d-none')));
 
   const resetButton = document.getElementById('setupReset');
   if (resetButton) resetButton.addEventListener('click', () => {
@@ -150,10 +172,9 @@
       localStorage.removeItem(STORAGE.ticketCreated);
       localStorage.removeItem(STORAGE.ticketDeferred);
     } catch {}
-    showAssistant(true);
     update();
   });
 
-  showAssistant(!isDismissed());
+  renderVisibility(!isDismissed());
   update();
 })();

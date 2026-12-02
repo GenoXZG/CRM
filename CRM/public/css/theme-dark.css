@@ -1161,8 +1161,6 @@ body {
     box-shadow: 0 0 0 3px rgba(59, 130, 246, .15);
 }
 
-
-
 /* Dashboard: botón del menú móvil */
 @media (max-width: 768px) {
     .dashboard-view .crm-menu-toggle {
@@ -1188,29 +1186,6 @@ body {
     }
 }
 
-/* Ajuste del botón cerrar menú en móvil */
-@media (max-width: 768px) {
-  .assignment-menu-close {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .assignment-menu-close i {
-    font-size: 22px !important;
-    color: #e2e8f0 !important;
-    line-height: 1;
-  }
-}
-
-
-/* =========================================
-   MENÚ DE NAVEGACIÓN - ICONOS VISIBLES
-   ========================================= */
-
 /* Botón para abrir el menú en todas las vistas */
 .main > .navbar .toggler-btn i {
     color: #f1f5f9 !important;
@@ -1233,4 +1208,66 @@ body {
         font-size: 22px !important;
         line-height: 1;
     }
+}
+
+/* Detail header and its same-origin dialog */
+.ticket-detail-heading {
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid #344867;
+    border-radius: 16px;
+    background: #1b2940;
+}
+
+.ticket-dialog-bar .btn {
+    color: #e2e8f0;
+    border-color: #7184a1;
+}
+
+.ticket-dialog-open { overflow: hidden; }
+
+.ticket-dialog {
+    width: min(1100px, calc(100% - 2rem));
+    height: min(940px, calc(100dvh - 2rem));
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid #415675;
+    border-radius: 16px;
+    color: #f1f5f9;
+    background: #141d2e;
+}
+
+.ticket-dialog[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    animation: ticket-dialog-enter 200ms ease-out both;
+}
+
+.ticket-dialog[open].is-closing { animation: ticket-dialog-enter 160ms ease-in reverse both; }
+.ticket-dialog::backdrop { background: rgb(5 10 20 / 68%); }
+
+.ticket-dialog-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .65rem 1rem;
+    border-bottom: 1px solid #344867;
+}
+
+.ticket-dialog-bar h2 { margin: 0; font-size: 1rem; }
+.ticket-dialog iframe { width: 100%; height: 100%; border: 0; }
+
+@keyframes ticket-dialog-enter {
+    from { opacity: 0; transform: translateY(12px) scale(.985); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 576px) {
+    .ticket-dialog { width: 100%; height: 100dvh; margin: 0; border-radius: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticket-dialog[open], .ticket-dialog[open].is-closing { animation: none; }
 }

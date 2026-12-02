@@ -31,6 +31,25 @@ async function initializeAssignment() {
 }
 if (assignmentContext) void initializeAssignment();
 document.getElementById('ticket-assignment-retry')?.addEventListener('click', () => { void initializeAssignment(); });
+if (window.parent !== window) {
+  const close = () => window.parent.postMessage('crm:close-ticket', location.origin);
+  const changed = () => window.parent.postMessage('crm:ticket-changed', location.origin);
+  window.addEventListener('ticket-dialog:request-close', event => {
+    if (pendingAction || assignment?.assignmentBusy() ||
+        (assignment?.assignmentDirty() && !window.confirm('Hay asignaciones sin guardar. ¿Cerrar el detalle?'))) event.preventDefault();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.modal.show, .swal2-container, dialog[open]')) close();
+  });
+  document.addEventListener('assignment:saved', changed);
+  document.addEventListener('submit', event => {
+    queueMicrotask(() => {
+      const form = event.target;
+      if (!event.defaultPrevented && form instanceof HTMLFormElement && form.method === 'post' && form.target !== '_top') changed();
+    });
+  });
+}
+
 function setActionBusy(value: boolean) {
   pendingAction = value;
   document.body.dataset.ticketActionBusy = String(value);
@@ -118,6 +137,7 @@ async function performAction(button: HTMLElement) {
       csrf.value = pageCsrfToken();
       form.append(returnTo, csrf);
       document.body.append(form);
+      document.dispatchEvent(new Event('assignment:saved'));
       form.submit();
       return;
     }

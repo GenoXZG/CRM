@@ -1,4 +1,7 @@
+import { initializeTicketDialog } from '../shared/ticket-dialog.js';
 import { delegate, setField } from '../shared/dom.js';
+
+initializeTicketDialog();
 
 delegate(document, 'click', '.toggler-btn', () => {
   document.getElementById('sidebar')?.classList.toggle('collapsed');
