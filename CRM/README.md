@@ -613,7 +613,6 @@ location.reload();
 ## Postman y k6
 
 Importa `tests/postman/crm.postman_collection.json`, la colección mantenida.
-`tests/postman/CRM_postman_collection_17_10_26.json` queda como referencia histórica.
 Configura `baseUrl` y `ticketId` para un entorno de demostración con un ticket
 existente (por defecto, `2`) y al menos una marca registrada. Usa una cuenta
 de administrador o coordinador. Envía la solicitud de login, copia el código

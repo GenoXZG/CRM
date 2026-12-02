@@ -8,13 +8,7 @@ import {
   readUnitModel,
   requestBody,
 } from '../adapters/master-data-http';
-import {
-  serializeAccessory,
-  serializeClient,
-  serializeEquipmentModel,
-  serializeTechnician,
-  serializeUnitModel,
-} from '../adapters/legacy-http';
+import { serializeUnitModel } from '../adapters/legacy-http';
 import {
   accessoryCatalogService,
   clientService,
@@ -25,9 +19,8 @@ import {
   unitCatalogService,
 } from '../services/master-data-service';
 
-interface MasterDataService<Entity> {
-  list(): Promise<Entity[]>;
-  create(input: unknown): Promise<Entity>;
+interface MasterDataService {
+  create(input: unknown): Promise<unknown>;
   update(id: unknown, input: unknown): Promise<void>;
   remove(id: unknown): Promise<void>;
 }
@@ -47,26 +40,13 @@ function mutationResponse(request: Request, response: Response, destination: str
   }
   response.redirect(destination);
 }
-function controller<Entity>(
-  service: MasterDataService<Entity>,
+function controller(
+  service: MasterDataService,
   read: (input: Record<string, unknown>) => unknown,
-  serialize: (entity: Entity) => unknown,
-  view: string,
-  key: string,
   redirect: string,
   idField: string,
 ) {
   return {
-    async list(_request: Request, response: Response) {
-      try {
-        response.render(view, {
-          [key]: (await service.list()).map(serialize),
-          setupWizard: typeof _request.query.setup === 'string' ? _request.query.setup : '',
-        });
-      } catch (error) {
-        respondError(response, error);
-      }
-    },
     async create(request: Request, response: Response) {
       try {
         await service.create(read(requestBody(request.body as unknown)));
@@ -103,45 +83,30 @@ function controller<Entity>(
 export const clients = controller(
   clientService,
   readClient,
-  serializeClient,
-  'clientes',
-  'clientes',
   '/directorio#clients',
   'ID_cliente',
 );
 export const technicians = controller(
   technicianService,
   readTechnician,
-  serializeTechnician,
-  'tecnicos',
-  'tecnicos',
   '/directorio#technicians',
   'ID_Tecnico',
 );
 export const equipmentCatalog = controller(
   equipmentCatalogService,
   readEquipmentModel,
-  serializeEquipmentModel,
-  'equipos_catalogo',
-  'equipos_stock',
   '/catalogos#equipment',
   'ID_equipo_modelo',
 );
 export const unitCatalog = controller(
   unitCatalogService,
   readUnitModel,
-  serializeUnitModel,
-  'unidades_catalogo',
-  'unidades',
   '/catalogos#units',
   'ID_Unidad_modelo',
 );
 export const accessoryCatalog = controller(
   accessoryCatalogService,
   readAccessory,
-  serializeAccessory,
-  'accesorios_catalogo',
-  'accesorios_stock',
   '/catalogos#accessories',
   'ID_accesorio_modelo',
 );
