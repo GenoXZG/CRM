@@ -6,6 +6,190 @@ fotografías de servicios. El código propio está en TypeScript y utiliza Node.
 textos en español. El código y los identificadores internos se mantienen en
 inglés; la documentación se redacta en español.
 
+## Diagramas de arquitectura y datos
+
+### Arquitectura de despliegue
+
+```mermaid
+flowchart TB
+    U["Usuario / Navegador"]
+    DNS["No-IP - DNS dinámico"]
+    FW["Router / Firewall"]
+    AP["Apache - HTTPS / Proxy inverso"]
+
+    subgraph HOST["Ubuntu Server"]
+        AP
+        subgraph DOCKER["Docker Compose"]
+            APP["CRM - Node.js + Express + TypeScript"]
+            DB[("MySQL 8.4")]
+            FILES[("Volumen uploads")]
+        end
+    end
+
+    MAIL["Gmail SMTP"]
+
+    U --> DNS
+    DNS --> FW
+    FW -->|"HTTPS 443"| AP
+    AP -->|"127.0.0.1:3030"| APP
+    APP -->|"Sequelize"| DB
+    APP -->|"Evidencias"| FILES
+    APP -->|"Nodemailer"| MAIL
+```
+
+### Entidad-relación
+
+```mermaid
+erDiagram
+    Cliente ||--o{ Tickets : solicita
+    Tecnicos |o--o{ Tickets : atiende
+    Tickets ||--o{ Unidades : contiene
+    Tickets |o--o{ Ticket_fotos : almacena
+    Tickets ||--o{ ticket_historial : registra
+    Equipos_catalogo ||--o{ Equipos : clasifica
+    Unidades_catalogo ||--o{ Unidades : clasifica
+    Equipos o|--o| Unidades : asignado_a
+    Unidades ||--o{ Unidad_Accesorio : tiene
+    Accesorios_catalogo ||--o{ Unidad_Accesorio : identifica
+    Tecnicos o|--o| usuarios : vinculado
+    usuarios |o--o{ ticket_historial : realiza
+
+    Cliente {
+        int ID_cliente PK
+        varchar Nombre_empresa
+        varchar Encargado
+    }
+
+    Tecnicos {
+        int ID_Tecnico PK
+        varchar Nombre_tecnico
+        enum Estatus_tecnico
+    }
+
+    Tickets {
+        int ID_ticket PK
+        int ID_cliente FK
+        int ID_tecnico FK
+        enum Tipo_servicio
+        enum Estatus_servicio
+        int Numero_unidades
+        datetime Fecha_servicio
+        datetime Fecha_cierre
+    }
+
+    Unidades {
+        int ID_unidad PK
+        int ID_ticket FK
+        int ID_equipo FK
+        int ID_Unidad_modelo FK
+        varchar Placa_unidad
+    }
+
+    Equipos {
+        int ID_equipo PK
+        int ID_equipo_modelo FK
+        varchar IMEI
+        enum Estatus_equipo
+    }
+
+    Equipos_catalogo {
+        int ID_equipo_modelo PK
+        varchar Marca_equipo
+        varchar Modelo_equipo
+    }
+
+    Unidades_catalogo {
+        int ID_Unidad_modelo PK
+        varchar Marca_unidad
+        varchar Modelo_Unidad
+    }
+
+    Accesorios_catalogo {
+        int ID_accesorio_modelo PK
+        varchar Nombre_accesorio
+    }
+
+    Unidad_Accesorio {
+        int ID_unidad PK,FK
+        int ID_accesorio PK,FK
+    }
+
+    Ticket_fotos {
+        int ID_foto PK
+        int ID_ticket FK
+        varchar Ruta_archivo
+    }
+
+    usuarios {
+        int id PK
+        varchar correo
+        varchar rol
+        int id_tecnico FK
+    }
+
+    ticket_historial {
+        bigint id PK
+        int id_ticket FK
+        int id_usuario FK
+        varchar evento
+        json cambios
+    }
+```
+
+### Secuencia de creación de un ticket
+
+```mermaid
+sequenceDiagram
+    autonumber
+
+    actor U as Usuario
+    participant W as Interfaz Web
+    participant C as Ticket Controller
+    participant S as Ticket Service
+    participant R as Repositorios
+    participant DB as MySQL
+
+    U->>W: Completa formulario
+    W->>C: POST /add_ticket
+
+    Note over W,C: Sesión y CSRF verificados por middleware
+
+    C->>C: Verificar cliente obligatorio
+    C->>S: createTicket(datos)
+
+    S->>S: Validar campos y tipos
+
+    S->>R: Iniciar transacción
+    R->>DB: BEGIN
+
+    S->>R: Buscar cliente
+    R->>DB: SELECT Cliente
+    DB-->>R: Resultado
+    R-->>S: Cliente
+
+    opt Técnico seleccionado
+        S->>R: Verificar técnico activo
+        R->>DB: SELECT Tecnicos
+        DB-->>R: Resultado
+        R-->>S: Técnico
+    end
+
+    alt Datos válidos
+        S->>R: Crear ticket
+        R->>DB: INSERT Tickets
+        DB-->>R: Ticket creado
+        R->>DB: COMMIT
+        R-->>S: Ticket
+        S-->>C: Ticket creado
+        C-->>W: HTTP 201 o redirección
+        W-->>U: Muestra detalle del ticket
+    else Error de validación
+        S-->>C: Error de negocio
+        C-->>W: Respuesta de error
+        W-->>U: Informa el problema
+    end
+```
+
 ## Requisitos de configuración y correo
 
 **El CRM envía todos sus correos mediante Nodemailer y SMTP de Gmail.** Configura
