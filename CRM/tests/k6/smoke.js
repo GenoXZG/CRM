@@ -34,6 +34,12 @@ export function setup() {
   return { cookie: __ENV.CRM_SESSION };
 }
 export default function (session) {
+  const denied = http.get(`${baseUrl}/tickets`, {
+    headers: { Accept: 'application/json' },
+    redirects: 0,
+    responseCallback: http.expectedStatuses(401),
+  });
+  check(denied, { 'Tickets: anonymous access denied': result => result.status === 401 });
   http.cookieJar().set(baseUrl, 'crm_session', session.cookie);
   const health = get('/health', 'application/json');
   check(health, { 'Database available': response => response.json('status') === 'ok' });
@@ -43,6 +49,11 @@ export default function (session) {
     if (page === '/' || page.startsWith('/?')) check(response, {
       [`${page}: dashboard operativo`]: result => ['id="attention-title"', 'id="agenda-title"', 'id="workload-title"', 'id="stock-title"', '/tickets#nuevo-ticket'].every(marker => String(result.body).includes(marker)),
       [`${page}: indicador histórico correcto`]: result => !String(result.body).includes('Finalizados Hoy'),
+      [`${page}: controles de ayuda`]: result => [
+        'id="setupToggle"', 'id="setupClose"', 'id="setupReopen"', 'id="setupUndoHide"',
+        'aria-controls="setupContent"', '/js/setup-wizard.js',
+      ].every(marker => String(result.body).includes(marker)),
+      [`${page}: barra sin insignia redundante`]: result => !String(result.body).includes('crm-topbar-badge'),
     });
     if (page.startsWith('/detalle_ticket/')) check(response, {
       [`${page}: historial disponible`]: result => String(result.body).includes('id="ticket-history"') && String(result.body).includes('id="ticket-history-size"'),
@@ -60,22 +71,33 @@ export default function (session) {
   check(brands, { 'Brand available for model lookup': result => result.length > 0 });
   if (brands.length) jsonArray(get(`/modelos?marca=${encodeURIComponent(brands[0].Marca_unidad)}`, 'application/json'), 'Models');
   for (const module of modules) get(`/assets/${module}`, 'javascript');
+  get('/assets/shared/ticket-dialog.js', 'javascript');
+  get('/js/setup-wizard.js', 'javascript');
   for (const stylesheet of ['/css/dashboard-operations.css', '/css/ticket-form.css', '/css/location-map.css', '/leaflet/leaflet.css', '/css/directory.css', '/css/inventory.css', '/css/ticket-list.css', '/css/ticket-workspace.css', '/css/assignments.css', '/css/styles.css', '/css/dashboard.css', '/bootstrap/css/bootstrap.min.css']) get(stylesheet, 'text/css');
   get('/bootstrap/js/bootstrap.bundle.min.js', 'javascript');
   get('/leaflet/leaflet.js', 'javascript');
   // Resolving an explicit coordinate URL is read-only and needs no external request.
   const csrfToken = get('/csrf-token', 'application/json').json('token');
-  const location = http.post(`${baseUrl}/tickets/resolver_ubicacion`, JSON.stringify({ url: 'https://www.google.com/maps/search/19.406313,+-99.046890' }), { headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken } });
+  const endpoint = `${baseUrl}/tickets/resolver_ubicacion`;
+  const body = JSON.stringify({ url: 'https://www.google.com/maps/search/19.406313,+-99.046890' });
+  const headers = { 'Content-Type': 'application/json' };
+  for (const [label, extra, error] of [
+    ['missing token', {}, /Token de seguridad inválido/],
+    ['wrong token', { 'X-CSRF-Token': '0'.repeat(64) }, /Token de seguridad inválido/],
+    ['foreign origin', { 'X-CSRF-Token': csrfToken, Origin: 'https://invalid.example' }, /Origen no permitido/],
+  ]) {
+    const rejected = http.post(endpoint, body, {
+      headers: { ...headers, ...extra },
+      responseCallback: http.expectedStatuses(403),
+    });
+    check(rejected, { [`Map link: rejects ${label}`]: result => result.status === 403 && error.test(result.body) });
+  }
+  const location = http.post(endpoint, body, { headers: { ...headers, 'X-CSRF-Token': csrfToken } });
   check(location, {
     'Map link: HTTP 200': result => result.status === 200,
     'Map link: coordinates': result => result.json('data.lat') === 19.406313 && result.json('data.lng') === -99.04689,
     'Map link: normalized URL': result => result.json('data.normalizedUrl') === 'https://www.google.com/maps?q=19.406313,-99.046890',
   });
-}
-
-export function teardown(session) {
-  if (!session?.cookie) return;
-  http.cookieJar().set(baseUrl, 'crm_session', session.cookie);
-  const csrfToken = http.get(`${baseUrl}/csrf-token`).json('token');
-  http.post(`${baseUrl}/logout`, {}, { headers: { 'X-CSRF-Token': csrfToken }, redirects: 0 });
+  const csv = get('/tickets/exportar?status=completed', 'text/csv');
+  check(csv, { 'Ticket export: CSV attachment': result => /^attachment\b/i.test(result.headers['Content-Disposition'] || '') });
 }

@@ -1,7 +1,8 @@
 {
   "info": {
-    "name": "CRM read-only checks",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "name": "CRM HTTP smoke",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecuta login y verificación manualmente. Después ejecuta las solicitudes de salud, páginas, API, recursos y seguridad HTTP con una sesión de administrador o coordinador y datos de demostración."
   },
   "variable": [
     {
@@ -68,7 +69,7 @@
             "exec": [
               "pm.test(\"Segundo factor requerido\", function () { pm.expect(pm.response.code).to.equal(302); pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/login/verificar\"); });",
               "pm.collectionVariables.unset(\"sessionCookie\");",
-              "const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => v.startsWith(\"crm_pending=\"));",
+              "const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^(?:__Host-)?crm_pending=/.test(v));",
               "if (cookie) pm.collectionVariables.set(\"pendingCookie\", cookie.split(\";\")[0]);",
               "else pm.collectionVariables.unset(\"pendingCookie\");"
             ]
@@ -101,7 +102,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Verificación correcta\", function () { pm.expect(pm.response.code).to.equal(302); pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/\"); });",
-              "const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => v.startsWith(\"crm_session=\") && !v.includes(\"Max-Age=0\"));",
+              "const cookie = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^(?:__Host-)?crm_session=/.test(v) && !v.includes(\"Max-Age=0\"));",
               "if (pm.response.code === 302 && cookie) { pm.collectionVariables.set(\"sessionCookie\", cookie.split(\";\")[0]); pm.collectionVariables.unset(\"pendingCookie\"); pm.collectionVariables.unset(\"authCode\"); }"
             ]
           }
@@ -134,6 +135,33 @@
                   "  const html = pm.response.text();",
                   "  ['id=\"attention-title\"', 'id=\"agenda-title\"', 'id=\"workload-title\"', 'id=\"stock-title\"', '/tickets#nuevo-ticket'].forEach(marker => pm.expect(html).to.include(marker));",
                   "  pm.expect(html).not.to.include(\"Finalizados Hoy\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const html = pm.response.text();",
+                  "pm.test(\"Guía: elementos clave\", function () {",
+                  "  [\"crmSetupAssistant\", \"setupClose\", \"setupToggle\", \"setupReopen\", \"setupUndoHide\", \"setupContent\", \"setupSkipAll\", \"setupReset\"].forEach(id => pm.expect(html).to.include('id=\"' + id + '\"'));",
+                  "  pm.expect(html).to.include(\"/js/setup-wizard.js\");",
+                  "  pm.expect(html).not.to.include(\"crm-topbar-badge\");",
+                  "});",
+                  "pm.test(\"Guía: ya no existe 'Omitir por ahora'\", function () {",
+                  "  pm.expect(html).to.not.include('data-defer-ticket');",
+                  "  pm.expect(html).to.not.include('Omitir por ahora');",
+                  "});",
+                  "pm.test(\"Guía: pesos suman 100\", function () {",
+                  "  const w = [...html.matchAll(/data-setup-weight=\"(\\d+)\"/g)].map(function (m) { return Number(m[1]); });",
+                  "  pm.expect(w).to.have.lengthOf(6);",
+                  "  pm.expect(w.reduce(function (a, b) { return a + b; }, 0)).to.eql(100);",
+                  "});",
+                  "pm.test(\"Guía: contador numérico por paso\", function () {",
+                  "  const c = [...html.matchAll(/data-setup-item=\"(\\w+)\"[^>]*data-setup-count=\"(\\d+)\"/g)].map(function (m) { return m[1]; });",
+                  "  pm.expect(c).to.have.members(['clients', 'technicians', 'equipment', 'units', 'accessories']);",
                   "});"
                 ]
               }
@@ -381,6 +409,119 @@
       ]
     },
     {
+      "name": "Setup guide links",
+      "item": [
+        {
+          "name": "Page /clientes?setup=clients",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/clientes?setup=clients"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page /tecnicos?setup=technicians",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tecnicos?setup=technicians"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page /catalogos?setup=equipment#equipment",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogos?setup=equipment"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page /catalogos?setup=units#units",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogos?setup=units"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page /catalogos?setup=accessories#accessories",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogos?setup=accessories"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Page /tickets/nuevo?setup=ticket",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tickets/nuevo?setup=ticket"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Formulario de la guía disponible\", () => { pm.expect(pm.response.text()).to.include('name=\"setupWizard\"'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "API",
       "item": [
         {
@@ -512,7 +653,18 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/css/dashboard.css"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"CSS del pie de la guía\", function () { pm.expect(pm.response.text()).to.include('setup-footer-actions'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Stylesheet /bootstrap/css/bootstrap.min.css",
@@ -583,6 +735,35 @@
             "method": "GET",
             "url": "{{baseUrl}}/css/ticket-form.css"
           }
+        },
+        {
+          "name": "Module js/setup-wizard.js",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/js/setup-wizard.js"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const t = pm.response.text();",
+                  "pm.test(\"Guía: lógica presente\", function () {",
+                  "  ['crmSetupAssistant', 'setupReset', 'crmSetupBaselineV1'].forEach(function (k) { pm.expect(t).to.include(k); });",
+                  "  pm.expect(t).to.not.include('data-defer-ticket');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Module shared/ticket-dialog.js",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/assets/shared/ticket-dialog.js"
+          }
         }
       ]
     },
@@ -627,6 +808,140 @@
         "description": "Requiere login y verificación 2FA previos (cookie de sesión). Descarga todos los resultados filtrados; ignora página y tamaño. Técnicos: únicamente servicios propios. Usar Send and Download para guardar el CSV. Filtros opcionales: search, attention, status, client, technician, dateFrom, dateTo."
       },
       "response": []
+    },
+    {
+      "name": "HTTP security",
+      "item": [
+        {
+          "name": "Reject anonymous tickets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/tickets",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ]
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Sesión requerida\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing CSRF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/resolver_ubicacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"https://www.google.com/maps/search/19.406313,+-99.046890\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitud rechazada\", () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.text()).to.include(\"Token de seguridad inválido\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject wrong CSRF",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/resolver_ubicacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"https://www.google.com/maps/search/19.406313,+-99.046890\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitud rechazada\", () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.text()).to.include(\"Token de seguridad inválido\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject foreign origin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://invalid.example"
+              }
+            ],
+            "url": "{{baseUrl}}/tickets/resolver_ubicacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"url\": \"https://www.google.com/maps/search/19.406313,+-99.046890\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Solicitud rechazada\", () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.text()).to.include(\"Origen no permitido\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -635,6 +950,7 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "if (pm.info.requestName.startsWith(\"Reject \")) return;",
           "const nonce = pm.response.headers.all().filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).find(v => /^(?:__Host-)?crm_csrf=/.test(v));",
           "if (nonce) pm.collectionVariables.set(\"csrfNonce\", nonce.split(\";\")[0]);",
           "const path = pm.variables.replaceIn(pm.request.url.toString());",
@@ -670,10 +986,13 @@
       "script": {
         "type": "text/javascript",
         "exec": [
+          "const name = pm.info.requestName;",
+          "if (name === \"Reject anonymous tickets\") return;",
           "const path = pm.variables.replaceIn(pm.request.url.toString());",
           "const verify = path.includes(\"/login/verificar\");",
           "const session = pm.collectionVariables.get(verify ? \"pendingCookie\" : \"sessionCookie\");",
           "if (session) pm.request.headers.upsert({ key: \"Cookie\", value: session });",
+          "if (name === \"Reject missing CSRF\" || name === \"Reject wrong CSRF\") return;",
           "if (![\"GET\", \"HEAD\", \"OPTIONS\"].includes(pm.request.method)) {",
           "  const base = pm.variables.replaceIn(\"{{baseUrl}}\").replace(/\\/$/, \"\");",
           "  const scope = path.includes(\"/login/recuperar\") ? \"/login/recuperar\" : path.includes(\"/login\") ? \"/login\" : \"\";",

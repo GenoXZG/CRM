@@ -428,41 +428,33 @@ location.reload();
 
 ## Postman y k6
 
-Importar `tests/postman/crm.postman_collection.json` en Postman. Ajustar `baseUrl`
-(debe coincidir con el puerto publicado) y `ticketId` en las variables de la
-colección; el ID predeterminado es `2`, que existe en el dataset de demo. La marca
-para consultar modelos se obtiene durante la ejecución. La colección se ejecuta
-desde Postman Desktop; no se incorpora un runner de Postman como dependencia o
-utilidad del proyecto.
+Importa `tests/postman/crm.postman_collection.json`, la colección mantenida.
+`tests/postman/CRM_postman_collection_17_10_26.json` queda como referencia histórica.
+Configura `baseUrl` y `ticketId` para un entorno de demostración con un ticket
+existente (por defecto, `2`) y al menos una marca registrada. Usa una cuenta
+de administrador o coordinador. Envía la solicitud de login, copia el código
+de correo a `authCode` y envía la solicitud de verificación. Después ejecuta
+las demás solicitudes desde el runner, excluyendo los dos pasos de login.
+Usa valores locales para las credenciales y borra la sesión al terminar.
 
-Con k6 instalado:
+Con k6 instalado, proporciona en `CRM_SESSION` el valor de `crm_session`
+obtenido tras verificar el código:
 
 ```bash
-CRM_SESSION=TOKEN_DE_SESION_VERIFICADA k6 run tests/k6/smoke.js
-# Otra dirección o ticket existente:
-CRM_SESSION=TOKEN_DE_SESION_VERIFICADA k6 run -e BASE_URL=http://127.0.0.1:3031 -e TICKET_ID=2 tests/k6/smoke.js
+k6 run -e BASE_URL=http://127.0.0.1:3031 -e TICKET_ID=2 tests/k6/smoke.js
 ```
 
-Ambos archivos comprueban mediante GET salud, páginas, APIs de lectura, módulos
-compilados, estilos y Bootstrap. También prueban el POST de lectura para resolver
-un enlace con coordenadas explícitas, sin consultar servicios externos. Requieren un ticket existente y al menos una marca
-en el catálogo. No modifican registros ni fotografías. k6 ejecuta una iteración
-con un usuario virtual y exige que pasen todas las comprobaciones.
+Ambas suites verifican salud, páginas y recursos del CRM, controles del
+asistente, el módulo del diálogo de detalle, exportación CSV y resolución de
+coordenadas sin consultar servicios externos. Comprueban el rechazo de
+peticiones anónimas, tokens CSRF ausentes o incorrectos y orígenes inválidos.
+Postman también revisa los pesos del asistente y sus seis rutas de configuración.
 
-La colección de Postman verifica además el asistente de inicio: que el dashboard
-incluya sus elementos (X, Omitir todos, Reiniciar guía), que ya no exista
-"Omitir por ahora", que los seis pesos sumen 100, que cada paso con datos tenga
-su contador, que `/js/setup-wizard.js` se sirva como JavaScript con su lógica, que
-exista la regla de estilos del pie de la guía y que respondan las seis rutas
-**Configurar**. El script k6 no incluye todavía estas comprobaciones.
-
-Estas comprobaciones son una base de disponibilidad y contratos de lectura. Falta
-trasladar a Postman las validaciones de escritura y el ciclo completo del ticket,
-y definir escenarios de carga k6 sobre datos aislados. No sustituyen todavía la
-cobertura de las suites retiradas ni prueban interacciones visuales del navegador:
-el comportamiento de la guía (omitir, restaurar, reiniciar, cerrar y llegar a 100%)
-se verifica de forma manual.
-
+k6 ejecuta una iteración con un usuario virtual y conserva la sesión
+proporcionada. Estas suites comprueban disponibilidad y contratos HTTP.
+La persistencia de la preferencia del asistente y la animación del detalle
+requieren un navegador. El ciclo de escritura de tickets y las pruebas de
+carga sostenida quedan fuera de estas suites.
 
 ## Pendientes del proyecto
 
