@@ -8,7 +8,7 @@ el origen cuando se presenta. Los GET suelen admitir HEAD por Express.
 
 | Método y endpoint | Anónimo | A | C | T | Control de servidor |
 | --- | --- | --- | --- | --- | --- |
-| GET `/health`, `/favicon.ico`, `/assets/*`, `/css/*`, `/js/*`, `/bootstrap/*`, `/leaflet/*` | Sí | Sí | Sí | Sí | Recursos estáticos explícitos y estado de MySQL |
+| GET `/health`, `/assets/*`, `/css/*`, `/js/*`, `/bootstrap/*`, `/leaflet/*` | Sí | Sí | Sí | Sí | Recursos estáticos explícitos y estado de MySQL |
 | GET `/csrf-token`, `/login/csrf-token`, `/login/recuperar/csrf-token` | Sí | Sí | Sí | Sí | Token firmado para el estado de cookies del mismo origen |
 | GET/POST `/login`, `/login/verificar` | Sí | Sí | Sí | Sí | Contraseña y desafío válidos para establecer sesión con 2FA. Un GET autenticado redirige |
 | POST `/login/cancelar` | Sí | Sí | Sí | Sí | Solo afecta al desafío de la cookie actual |
@@ -16,7 +16,7 @@ el origen cuando se presenta. Los GET suelen admitir HEAD por Express.
 | POST `/logout` | — | Sí | Sí | Sí | Sesión vigente, revocación del token presentado |
 | GET `/`, `/tickets`, `/estado_tickets`, `/tickets/exportar` | — | Global | Global | Propio | Filtro de técnico añadido por servidor incluso con filtros del cliente |
 | GET `/tickets/nuevo`, `/tickets?setup=ticket` | — | Sí | Sí | — | Solo gestores |
-| GET `/detalle_ticket/:id` | — | Global | Global | Propio | Filtro SQL y misma instantánea para detalle e historial |
+| GET `/detalle_ticket/:id` | — | Global | Global | Propio | Filtro SQL y misma instantánea para detalle e historial, también cuando se abre desde el diálogo |
 | GET `/uploads/tickets/:name` | — | Global | Global | Propio | Referencia registrada y ticket existente antes de abrir el archivo |
 | POST `/tickets/resolver_ubicacion` | — | Sí | Sí | Sí | Conversión sin modificar tickets, URL y cada salto limitados a Google Maps |
 | POST `/tickets/finalizar/:id` | — | Global | Global | Propio | Sesión y rol revalidados bajo bloqueo, estado y preparación del ticket comprobados |
@@ -31,6 +31,16 @@ el origen cuando se presenta. Los GET suelen admitir HEAD por Express.
 | POST `/add_cliente`, `/editar_cliente`, `/eliminar_cliente`, `/add_tecnico`, `/editar_tecnico`, `/eliminar_tecnico` | — | Sí | Sí | — | Solo gestores. Se protege la vinculación de cuentas y referencias |
 | GET `/usuarios`, POST `/usuarios/crear`, `/usuarios/:id/editar`, `/usuarios/:id/eliminar` | — | Sí | — | — | Solo administrador. Se revalida la sesión al escribir y se conserva el último administrador |
 | POST `/api/email/test` | — | Sí | Sí | — | Un destinatario y cuotas por cuenta e instancia |
+
+El diálogo de detalle carga la misma ruta en un iframe del mismo origen. La
+excepción de marcos se limita al detalle y a las respuestas de sus formularios
+en ese contexto. La sesión, el alcance por técnico y CSRF se aplican en el
+servidor durante todo el flujo.
+
+Para repetir las comprobaciones, consulta la
+[guía de auditoría de acceso](login-audit.md). La
+[auditoría de navegador](../tests/node/browser-security-audit.cjs) cubre la
+apertura del diálogo y el guardado de comentarios dentro de él.
 
 ## Resultados y correcciones
 

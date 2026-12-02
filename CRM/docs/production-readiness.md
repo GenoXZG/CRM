@@ -29,8 +29,13 @@ release=(docker compose -p "$project")
 "${release[@]}" up -d --wait app
 ~~~
 
-Asigna a `project` el nombre previamente verificado. Conserva el montaje privado
-de la Fase 3 y los directorios `tickets` y `validated`.
+Asigna a `project` el nombre previamente verificado. Conserva el volumen
+`uploads` montado en `/app/evidence`, con los directorios `tickets` (archivos
+históricos) y `validated` (cargas nuevas). Si actualizas desde el montaje
+anterior en `/app/public/uploads`, monta el mismo volumen en la ubicación
+privada. La app conserva las referencias `/uploads/tickets/…` y las atiende
+mediante una ruta autenticada. El cambio de punto de montaje no requiere
+renombrar archivos ni modificar MySQL.
 
 ## Configuración de ejecución
 
@@ -62,6 +67,23 @@ por sí solo no reinicia el contenedor. Monitorea ambos. Mide CPU y memoria
 durante carga, recodificación, exportación, arranque de MySQL y respaldo.
 Usa `cpus` y `mem_limit` en un overlay con valores medidos y ajusta el buffer
 pool al presupuesto de MySQL. El Compose base no fija esas cuotas.
+
+### Apache y seguridad del navegador
+
+Preserva `Host` y configura Apache para regenerar las cabeceras reenviadas.
+Conserva `Sec-Fetch-Site` y `Sec-Fetch-Dest` del navegador para que el diálogo
+de detalle funcione. Express permite incrustar el detalle y las respuestas de
+sus formularios cuando la solicitud viene de un iframe del mismo origen.
+Las demás respuestas mantienen `X-Frame-Options: DENY`. Si Apache añade sus
+propios encabezados, evita duplicar CSP o imponer una política de marcos sobre
+las respuestas del CRM. Verifica la apertura del diálogo y el guardado dentro
+de él en el VirtualHost definitivo.
+
+El VirtualHost admite 262144 bytes como límite general y 27262976 bytes
+en `/tickets/:id/subir-fotos`. Express limita JSON a 256 KiB y formularios
+URL-encoded a 64 KiB. La carga multipart admite hasta cinco imágenes JPEG,
+PNG o WebP de 5 MiB cada una, dentro del máximo total de 26 MiB. Valida la
+configuración con `apachectl configtest` y prueba los formularios tras publicarla.
 
 ### Ocupación de evidencias
 
@@ -162,7 +184,7 @@ la imagen anterior sobre una copia aislada. Ante cambios incompatibles o
 compatibilidad incierta, restaura el par MySQL/evidencias previo en otro
 proyecto y verifica antes de cambiar el proxy. El punto anterior no contiene
 operaciones posteriores. Conserva el estado posterior para reconciliarlas.
-Versiones anteriores a Fase 3 buscan los archivos nuevos en otra carpeta y
+Las versiones anteriores al almacenamiento privado buscan los archivos nuevos en otra carpeta y
 pueden servir el volumen como contenido estático. Valida accesos y cualquier
 copia de archivos en aislamiento antes de exponer una reversión de ese tipo.
 Conserva los volúmenes de origen y destino.
