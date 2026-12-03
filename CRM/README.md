@@ -79,7 +79,9 @@ flowchart TB
     end
 
     MAIL["Gmail SMTP"]
+    MAP["OpenStreetMap - mapas"]
 
+    U -.->|"Leaflet: carga de teselas"| MAP
     U --> DNS
     DNS --> FW
     FW -->|"HTTPS 443"| AP
@@ -241,6 +243,62 @@ sequenceDiagram
         W-->>U: Informa el problema
     end
 ```
+
+### Casos de uso por perfil
+
+Este diagrama complementa el modelo de datos y la secuencia de creación de
+tickets: resume **qué puede hacer cada perfil**, sin detallar los endpoints.
+Mermaid no tiene un tipo nativo de casos de uso UML; se representan mediante
+un diagrama de flujo agrupado por permisos.
+
+```mermaid
+flowchart LR
+    A["Administrador"]
+    C["Coordinador"]
+    T["Técnico"]
+
+    subgraph COM["Común a los tres perfiles"]
+        direction TB
+        LOGIN(["Iniciar sesión con 2FA"])
+        RECOVERY(["Recuperar contraseña"])
+        DASH(["Consultar dashboard"])
+        LOGOUT(["Cerrar sesión"])
+    end
+
+    subgraph GEST["Gestión: administrador y coordinador"]
+        direction TB
+        PEOPLE(["Gestionar clientes y técnicos"])
+        INVENTORY(["Gestionar inventario y catálogos"])
+        TICKETS(["Crear, editar y reabrir tickets"])
+        ASSIGN(["Asignar técnicos, unidades y equipos"])
+        EVIDENCE(["Cargar evidencias fotográficas"])
+        FINISH(["Finalizar tickets"])
+        EXPORT(["Exportar tickets a CSV"])
+    end
+
+    subgraph ADMIN["Exclusivo de administrador"]
+        USERS(["Administrar usuarios"])
+    end
+
+    subgraph TECH["Técnico: servicios asignados"]
+        OWN(["Consultar sus tickets y evidencias"])
+        CLOSE(["Finalizar sus tickets"])
+    end
+
+    A --> COM
+    A --> GEST
+    A --> ADMIN
+    C --> COM
+    C --> GEST
+    T --> COM
+    T --> TECH
+```
+
+El técnico solo puede consultar y finalizar **sus propios tickets**.
+Administradores y coordinadores gestionan la operación general; la
+administración de cuentas de usuario queda reservada al administrador.
+Para permisos por endpoint, consulta la
+[matriz de autorización](docs/security-authorization-matrix.md).
 
 ## Pruebas y operación
 
