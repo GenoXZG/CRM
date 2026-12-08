@@ -71,7 +71,7 @@ function setPendingCookie(request: Request, response: Response, value: string, m
 function setSessionCookie(request: Request, response: Response, value: string, maxAge = SESSION_SECONDS) {
   setAuthCookie(request, response, 'crm_session', value, maxAge);
 }
-const publicAsset = (path: string) => /^\/(css|js|assets|bootstrap|leaflet)\//.test(path) || path === '/favicon.ico';
+const publicAsset = (path: string) => /^\/(css|js|assets|bootstrap|leaflet|img)\//.test(path) || path === '/favicon.ico';
 function technicianAllowed(path: string, method: string): boolean {
   if (method === 'GET' || method === 'HEAD') return path === '/' || path === '/tickets' || path === '/estado_tickets' || path === '/tickets/exportar' || /^\/detalle_ticket\/\d+$/.test(path) || path.startsWith('/uploads/tickets/');
   return method === 'POST' && (path === '/logout' || path === '/tickets/resolver_ubicacion' || /^\/tickets\/finalizar\/\d+$/.test(path));
