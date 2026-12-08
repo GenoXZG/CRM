@@ -3,6 +3,8 @@ services:
   db:
     image: mysql:8.4.6
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:3307:3306"
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     security_opt: [no-new-privileges:true]
