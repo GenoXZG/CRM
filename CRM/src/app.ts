@@ -45,7 +45,7 @@ export function createApplication() {
   app.post('/login/verificar', verifyLogin);
   app.post('/login/cancelar', cancelLogin);
   app.post('/logout', logout);
-  for (const directory of ['assets', 'css', 'js'])
+  for (const directory of ['assets', 'css', 'js', 'img'])
     app.use('/' + directory, express.static(path.join(rootDirectory, 'public', directory), { index: false }));
   app.use('/bootstrap', express.static(path.join(rootDirectory, 'node_modules/bootstrap/dist')));
   app.use('/leaflet', express.static(path.join(rootDirectory, 'node_modules/leaflet/dist')));

@@ -65,8 +65,39 @@ export async function selectUnitTicket(button: HTMLElement) {
     row.innerHTML = `
       <td class="p-3" data-label="Marca"><select class="form-select select_marca bg-light border-0" name="marca" aria-label="Marca de la unidad ${index + 1}" required></select></td>
       <td class="p-3" data-label="Modelo"><select class="form-select select_modelo bg-light border-0" name="modelo" aria-label="Modelo de la unidad ${index + 1}" required></select></td>
-      <td class="p-3" data-label="Placa"><input class="form-control bg-light border-0" name="placa_unidad" maxlength="255" aria-label="Placa de la unidad ${index + 1}" placeholder="EJ: ABC-123" required></td>
-      <td class="p-3" data-label="VIN / Serie"><input class="form-control bg-light border-0" name="vin_unidad" maxlength="255" aria-label="VIN de la unidad ${index + 1}" placeholder="17 dígitos..." required></td>
+      <td class="p-3" data-label="Placa">
+          <input
+              type="text"
+              class="form-control bg-light border-0 text-uppercase"
+              name="placa_unidad"
+              minlength="7"
+              maxlength="7"
+              pattern="[A-Z]{3}[0-9]{4}"
+              aria-label="Placa de la unidad ${index + 1}"
+              placeholder="ABC1234"
+              title="La placa debe contener 3 letras y 4 números, sin espacios ni guiones."
+              autocomplete="off"
+              required
+          >
+          <small class="text-muted">3 letras y 4 números</small>
+      </td>
+
+      <td class="p-3" data-label="VIN / Serie">
+          <input
+              type="text"
+              class="form-control bg-light border-0 text-uppercase"
+              name="vin_unidad"
+              minlength="17"
+              maxlength="17"
+              pattern="[A-HJ-NPR-Z0-9]{17}"
+              aria-label="VIN de la unidad ${index + 1}"
+              placeholder="1HGCM82633A004352"
+              title="El VIN debe tener 17 caracteres alfanuméricos, sin las letras I, O, Q ni Ñ."
+              autocomplete="off"
+              required
+          >
+          <small class="text-muted">17 caracteres alfanuméricos</small>
+      </td>
       <td class="p-3 text-end" data-label="Acciones"><button type="button" class="btn btn-outline-danger" data-action="remove-draft-unit" aria-label="Quitar unidad ${index + 1}">Quitar unidad</button></td>`;
     addOptions(
       row.querySelector<HTMLSelectElement>('.select_marca')!,
@@ -109,6 +140,55 @@ delegate(rows, 'click', '[data-action="remove-draft-unit"]', button => {
     .then(confirmed => { if (confirmed) { row.remove(); updateDraftCount(); } })
     .catch(showError).finally(() => { saving = false; saveButton.disabled = false; });
 });
+
+// Convertir automáticamente las placas y el VIN a mayúsculas.
+delegate(
+  rows,
+  'input',
+  '[name="placa_unidad"], [name="vin_unidad"]',
+  (target) => {
+    const input = target as HTMLInputElement;
+
+    input.value = input.value.replace(/[a-z]/g, (letter) =>
+      letter.toUpperCase()
+    );
+  }
+);
+
+// Mostrar mensajes de validación
+delegate(
+  rows,
+  'input',
+  '[name="placa_unidad"]',
+  (target) => {
+    const input = target as HTMLInputElement;
+
+    const placaValida = /^[A-Z]{3}[0-9]{4}$/;
+
+    input.setCustomValidity(
+      placaValida.test(input.value)
+        ? ''
+        : 'La placa debe tener 3 letras y 4 números. Ejemplo: ABC1234.'
+    );
+  }
+);
+
+delegate(
+  rows,
+  'input',
+  '[name="vin_unidad"]',
+  (target) => {
+    const input = target as HTMLInputElement;
+
+    const vinValido = /^[A-HJ-NPR-Z0-9]{17}$/;
+
+    input.setCustomValidity(
+      vinValido.test(input.value)
+        ? ''
+        : 'El VIN debe tener 17 caracteres y no puede contener I, O, Q ni Ñ.'
+    );
+  }
+);
 
 delegate(rows, 'change', '.select_marca', (target) => {
   void updateModels(target as HTMLSelectElement).catch(showError);
